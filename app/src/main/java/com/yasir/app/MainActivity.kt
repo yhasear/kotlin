@@ -49,10 +49,8 @@ import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.*
 
-// ── Color Palette ─────────────────────────────────────────────────────────────
 val BgDark       = Color(0xFF0B0D14)
 val SurfaceDark  = Color(0xFF141724)
-val SurfaceLight = Color(0xFF1C2032)
 val BorderSubtle = Color(0xFF262B40)
 val TextPrimary  = Color(0xFFF3F4F8)
 val TextMuted    = Color(0xFF8A91AB)
@@ -60,17 +58,16 @@ val AccentGrad1  = Color(0xFF7B61FF)
 val AccentGrad2  = Color(0xFF00D2FF)
 
 val NoteColors = listOf(
-    0xFF7B61FF, // Violet
-    0xFF00C2FF, // Cyan
-    0xFFFF5E84, // Coral
-    0xFF00D68F, // Emerald
-    0xFFFFB020, // Amber
-    0xFFB46CFF  // Lavender
+    0xFF7B61FF,
+    0xFF00C2FF,
+    0xFFFF5E84,
+    0xFF00D68F,
+    0xFFFFB020,
+    0xFFB46CFF
 )
 
 val Categories = listOf("All", "Pinned", "Personal", "Work", "Ideas")
 
-// ── Data Model ────────────────────────────────────────────────────────────────
 data class Note(
     val id: String = UUID.randomUUID().toString(),
     val title: String,
@@ -81,7 +78,6 @@ data class Note(
     val updatedAt: Long = System.currentTimeMillis()
 )
 
-// ── Local Storage (Offline Persistence) ───────────────────────────────────────
 object NoteStorage {
     private const val PREF_NAME = "yasir_notes_prefs"
     private const val KEY_NOTES = "notes_json"
@@ -148,7 +144,6 @@ fun formatTime(millis: Long): String {
     return sdf.format(Date(millis))
 }
 
-// ── Entry Point ───────────────────────────────────────────────────────────────
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -170,7 +165,6 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-// ── Root App Screen ───────────────────────────────────────────────────────────
 @Composable
 fun AuraNotesApp() {
     val context = LocalContext.current
@@ -201,9 +195,7 @@ fun AuraNotesApp() {
     val otherList = filteredNotes.filter { !it.isPinned }
 
     Box(modifier = Modifier.fillMaxSize().background(BgDark)) {
-        // Main Home Screen
         Column(modifier = Modifier.fillMaxSize()) {
-            // Top Header
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -242,7 +234,6 @@ fun AuraNotesApp() {
                 }
             }
 
-            // Search Bar
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -288,7 +279,6 @@ fun AuraNotesApp() {
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Category Filter Chips
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -325,7 +315,6 @@ fun AuraNotesApp() {
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Notes List
             if (filteredNotes.isEmpty()) {
                 Box(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -411,7 +400,6 @@ fun AuraNotesApp() {
             }
         }
 
-        // Gradient Floating Action Button
         Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
@@ -433,7 +421,6 @@ fun AuraNotesApp() {
             )
         }
 
-        // Full-Screen Note Editor Overlay
         AnimatedVisibility(
             visible = activeNote != null,
             enter = fadeIn(),
@@ -466,7 +453,6 @@ fun AuraNotesApp() {
     }
 }
 
-// ── Individual Note Card ──────────────────────────────────────────────────────
 @Composable
 fun NoteCard(
     note: Note,
@@ -483,7 +469,6 @@ fun NoteCard(
         border = BorderStroke(1.dp, if (note.isPinned) accent.copy(alpha = 0.5f) else BorderSubtle)
     ) {
         Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-            // Left Accent Strip
             Box(
                 modifier = Modifier
                     .width(5.dp)
@@ -498,4 +483,269 @@ fun NoteCard(
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = note.title.ifBlank { "Untitled Note" },
+                        color = TextPrimary,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Icon(
+                        imageVector = if (note.isPinned) Icons.Filled.Star else Icons.Outlined.Star,
+                        contentDescription = "Pin",
+                                                tint = if (note.isPinned) accent else TextMuted.copy(alpha = 0.5f),
+                        modifier = Modifier
+                            .size(20.dp)
+                            .clickable { onTogglePin() }
+                    )
+                }
+
+                if (note.content.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = note.content,
+                        color = TextMuted,
+                        fontSize = 13.5.sp,
+                        lineHeight = 19.sp,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(accent.copy(alpha = 0.14f))
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            text = note.category,
+                            color = accent,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+
+                    Text(
+                        text = formatTime(note.updatedAt),
+                        color = TextMuted.copy(alpha = 0.7f),
+                        fontSize = 11.sp
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun NoteEditorScreen(
+    note: Note,
+    isNew: Boolean,
+    onBack: () -> Unit,
+    onSave: (Note) -> Unit,
+    onDelete: (Note) -> Unit
+) {
+    var title by remember { mutableStateOf(note.title) }
+    var content by remember { mutableStateOf(note.content) }
+    var category by remember { mutableStateOf(note.category) }
+    var colorHex by remember { mutableStateOf(note.colorHex) }
+    var isPinned by remember { mutableStateOf(note.isPinned) }
+
+    val wordCount = content.trim().split(Regex("\\s+")).count { it.isNotBlank() }
+
+    BackHandler {
+        onSave(note.copy(title = title, content = content, category = category, colorHex = colorHex, isPinned = isPinned))
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(BgDark)
+            .padding(horizontal = 20.dp, vertical = 14.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(SurfaceDark)
+            ) {
+                Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = TextPrimary)
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                IconButton(
+                    onClick = { isPinned = !isPinned },
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(SurfaceDark)
+                ) {
+                    Icon(
+                        imageVector = if (isPinned) Icons.Filled.Star else Icons.Outlined.Star,
+                        contentDescription = "Pin",
+                        tint = if (isPinned) Color(colorHex) else TextMuted
+                    )
+                }
+
+                if (!isNew) {
+                    IconButton(
+                        onClick = { onDelete(note) },
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFF2B1620))
+                    ) {
+                        Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color(0xFFFF5E84))
+                    }
+                }
+
+                IconButton(
+                    onClick = {
+                        onSave(
+                            note.copy(
+                                title = title,
+                                content = content,
+                                category = category,
+                                colorHex = colorHex,
+                                isPinned = isPinned
+                            )
+                        )
+                    },
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Brush.linearGradient(listOf(AccentGrad1, AccentGrad2)))
+                ) {
+                    Icon(Icons.Default.Check, contentDescription = "Save", tint = Color.White)
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            NoteColors.forEach { hex ->
+                val selected = colorHex == hex
+                Box(
+                    modifier = Modifier
+                        .size(if (selected) 30.dp else 24.dp)
+                        .clip(CircleShape)
+                        .background(Color(hex))
+                        .border(
+                            if (selected) 2.dp else 0.dp,
+                            Color.White,
+                            CircleShape
+                        )
+                        .clickable { colorHex = hex }
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Personal", "Work", "Ideas").forEach { cat ->
+                val selected = category == cat
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (selected) Color(colorHex).copy(alpha = 0.22f) else SurfaceDark)
+                        .border(1.dp, if (selected) Color(colorHex) else BorderSubtle, RoundedCornerShape(10.dp))
+                        .clickable { category = cat }
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = cat,
+                        color = if (selected) Color(colorHex) else TextMuted,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(18.dp))
+
+        Box(modifier = Modifier.fillMaxWidth()) {
+            if (title.isEmpty()) {
+                Text(
+                    text = "Title",
+                    color = TextMuted.copy(alpha = 0.5f),
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            BasicTextField(
+                value = title,
+                onValueChange = { title = it },
+                textStyle = TextStyle(
+                    color = TextPrimary,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold
+                ),
+                cursorBrush = SolidColor(Color(colorHex)),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        Text(
+            text = "${formatTime(note.updatedAt)}  •  $wordCount words",
+            color = TextMuted.copy(alpha = 0.7f),
+            fontSize = 12.sp
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+        ) {
+            if (content.isEmpty()) {
+                Text(
+                    text = "Start writing your note...",
+                    color = TextMuted.copy(alpha = 0.45f),
+                    fontSize = 16.sp,
+                    lineHeight = 24.sp
+                )
+            }
+            BasicTextField(
+                value = content,
+                onValueChange = { content = it },
+                textStyle = TextStyle(
+                    color = TextPrimary.copy(alpha = 0.92f),
+                    fontSize = 16.sp,
+                    lineHeight = 24.sp
+                ),
+                cursorBrush = SolidColor(Color(colorHex)),
+                modifier = Modifier.fillMaxSize().defaultMinSize(minHeight = 300.dp)
+            )
+        }
+    }
+}
