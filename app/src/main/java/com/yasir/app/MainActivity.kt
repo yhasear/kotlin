@@ -6,15 +6,18 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -279,14 +282,13 @@ fun AuraNotesApp() {
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp),
+            // 1. Smoothly scrolling category chips with edge-to-edge padding & no clipped labels
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Categories.forEach { cat ->
+                items(Categories) { cat ->
                     val selected = selectedCategory == cat
                     Box(
                         modifier = Modifier
@@ -307,7 +309,9 @@ fun AuraNotesApp() {
                             text = cat,
                             color = if (selected) Color.White else TextMuted,
                             fontSize = 13.sp,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
@@ -327,9 +331,10 @@ fun AuraNotesApp() {
                     }
                 }
             } else {
+                // 2. Generous bottom clearance so the floating + button never overlaps the last note
                 LazyColumn(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
-                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 96.dp),
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 116.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     if (pinnedList.isNotEmpty()) {
@@ -346,6 +351,7 @@ fun AuraNotesApp() {
                         items(pinnedList, key = { it.id }) { note ->
                             NoteCard(
                                 note = note,
+                                modifier = Modifier.animateItem(),
                                 onClick = {
                                     activeNote = note
                                     isCreatingNew = false
@@ -373,6 +379,7 @@ fun AuraNotesApp() {
                         items(otherList, key = { it.id }) { note ->
                             NoteCard(
                                 note = note,
+                                modifier = Modifier.animateItem(),
                                 onClick = {
                                     activeNote = note
                                     isCreatingNew = false
@@ -386,7 +393,7 @@ fun AuraNotesApp() {
 
                     item {
                         Box(
-                            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                            modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
@@ -421,10 +428,19 @@ fun AuraNotesApp() {
             )
         }
 
+        // 3. Subtle slide + fade animation when opening and saving notes
         AnimatedVisibility(
             visible = activeNote != null,
-            enter = fadeIn(),
-            exit = fadeOut()
+            enter = fadeIn(animationSpec = tween(220)) +
+                    slideInVertically(
+                        animationSpec = tween(240),
+                        initialOffsetY = { it / 8 }
+                    ),
+            exit = fadeOut(animationSpec = tween(180)) +
+                   slideOutVertically(
+                       animationSpec = tween(200),
+                       targetOffsetY = { it / 8 }
+                   )
         ) {
             activeNote?.let { note ->
                 NoteEditorScreen(
@@ -456,12 +472,13 @@ fun AuraNotesApp() {
 @Composable
 fun NoteCard(
     note: Note,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
     onTogglePin: () -> Unit
 ) {
     val accent = Color(note.colorHex)
     Surface(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clickable { onClick() },
         shape = RoundedCornerShape(18.dp),
@@ -499,7 +516,7 @@ fun NoteCard(
                     Icon(
                         imageVector = if (note.isPinned) Icons.Filled.Star else Icons.Outlined.Star,
                         contentDescription = "Pin",
-                                                tint = if (note.isPinned) accent else TextMuted.copy(alpha = 0.5f),
+                        tint = if (note.isPinned) accent else TextMuted.copy(alpha = 0.5f),
                         modifier = Modifier
                             .size(20.dp)
                             .clickable { onTogglePin() }
@@ -714,7 +731,7 @@ fun NoteEditorScreen(
         Spacer(modifier = Modifier.height(6.dp))
 
         Text(
-            text = "${formatTime(note.updatedAt)}  •  $wordCount words",
+            text = "${formatTime(note.updatedAt)}  •$wordCount words",
             color = TextMuted.copy(alpha = 0.7f),
             fontSize = 12.sp
         )
